@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="referrer" content="no-referrer" />
+  <title>ZERO // STUDIO — Zero-Log Tactical AI Console</title>
+  <meta name="description" content="サーバー保存なし・端末内完結（ZERO-LOG ARCHITECTURE）で動作するモバイル最適化ダークAI統合スタジオ。OpenRouter無料クラウドAI、端末内WebGPUローカルAI、Colab G4直結に対応。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090b'/%3E%3Crect x='3' y='3' width='58' height='58' rx='11' fill='none' stroke='%23e11d48' stroke-width='3'/%3E%3Cpath d='M18 20h28L22 44h24' fill='none' stroke='%23f4f4f6' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='16' r='4' fill='%2306b6d4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Left Thread History Drawer Backdrop & Panel -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="thread-drawer" class="thread-drawer" aria-label="スレッド履歴ドロワー">
+    <div class="drawer-header">
+      <span class="drawer-title">THREADS // 履歴管理</span>
+      <button id="btn-close-drawer" class="icon-btn" type="button" aria-label="ドロワーを閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-actions">
+      <button id="btn-new-thread" class="new-thread-btn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        新規スレッドを開始
+      </button>
+    </div>
+    <div id="thread-list" class="thread-list" role="list"></div>
+    <div class="drawer-footer">
+      <button id="btn-drawer-export" class="chip-btn" type="button" style="width:100%;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        全履歴をJSON保存
+      </button>
+      <button id="btn-drawer-audit" class="chip-btn crimson" type="button" style="width:100%;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        ゼロログ監査 / 緊急全消去
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main 100dvh App Shell -->
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <button id="btn-open-drawer" class="icon-btn" type="button" aria-label="スレッド履歴を開く" title="スレッド履歴">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="15" y1="12" y2="12"/><line x1="3" x2="18" y1="18" y2="18"/></svg>
+          <span id="thread-count-pill" class="thread-count-pill">1</span>
+        </button>
+      </div>
+
+      <div class="brand-center">
+        <h1 class="brand-title">ZERO <span class="brand-slash">//</span> STUDIO</h1>
+        <button id="btn-header-zerolog" class="zero-log-header-badge" type="button" title="ゼロログ監査パネルを開く">
+          <span class="status-dot"></span>
+          ZERO-LOG ARCHITECTURE
+        </button>
+      </div>
+
+      <div class="header-right">
+        <button id="btn-open-audit" class="icon-btn danger-subtle" type="button" aria-label="ゼロログ監査と緊急消去" title="ゼロログ監査 / Panic Wipe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </button>
+        <button id="btn-open-settings" class="icon-btn" type="button" aria-label="エンジン＆接続設定" title="エンジン＆接続設定">
+          <span id="conn-status-dot" class="status-dot amber"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Switcher & Engine Sub-Controls -->
+    <section class="control-deck" aria-label="AI接続モード切替">
+      <div class="mode-tabs" role="tablist">
+        <button id="tab-mode-a" class="mode-tab active" type="button" role="tab" aria-selected="true" data-mode="A">
+          <span class="mode-code">MODE A // FREE</span>
+          <span class="mode-name">無料クラウドAI</span>
+        </button>
+        <button id="tab-mode-b" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="B">
+          <span class="mode-code">MODE B // WEBGPU</span>
+          <span class="mode-name">端末内ローカルAI</span>
+        </button>
+        <button id="tab-mode-c" class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="C">
+          <span class="mode-code">MODE C // G4 96GB</span>
+          <span class="mode-name">G4スタジオ直結</span>
+        </button>
+      </div>
+
+      <!-- Mode A Controls: OpenRouter Free -->
+      <div id="controls-mode-a" class="mode-subbar">
+        <div class="select-wrap">
+          <select id="select-openrouter-model" class="tactical-select" aria-label="OpenRouter無料モデル選択">
+            <option value="">無料モデル一覧を取得中...</option>
+          </select>
+        </div>
+        <button id="btn-toggle-custom-model" class="chip-btn" type="button" title="任意のモデルIDを手入力">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          ID手入力
+        </button>
+        <button id="btn-refresh-models" class="chip-btn" type="button" title="無料モデル一覧を再取得" aria-label="モデル一覧を更新">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+        <button id="btn-open-guide" class="chip-btn cyan" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          30秒無料キー取得
+        </button>
+        <div id="custom-model-row" class="custom-model-row hidden">
+          <input id="input-custom-model" class="tactical-input" type="text" placeholder="任意のOpenRouterモデルID (例: google/gemma-3-27b-it:free)" autocomplete="off" spellcheck="false" />
+          <button id="btn-apply-custom-model" class="chip-btn cyan" type="button">適用</button>
+        </div>
+      </div>
+
+      <!-- Mode B Controls: WebGPU Local AI -->
+      <div id="controls-mode-b" class="mode-subbar hidden">
+        <div class="select-wrap">
+          <select id="select-webgpu-model" class="tactical-select" aria-label="WebGPU軽量モデル選択">
+            <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5-1.5B-Instruct (日本語・推奨 / 約1.1GB)</option>
+            <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama-3.2-1B-Instruct (超軽量・高速 / 約880MB)</option>
+          </select>
+        </div>
+        <button id="btn-load-webgpu" class="chip-btn cyan" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span id="webgpu-btn-label">モデルを端末にロード</span>
+        </button>
+        <div id="webgpu-unsupported-banner" class="inline-alert error hidden" role="alert">
+          <span id="webgpu-unsupported-msg">このブラウザはWebGPU非対応のため、モードA（無料クラウドAI）をご利用ください</span>
+          <button id="btn-fallback-mode-a" class="chip-btn" type="button">モードAへ切替</button>
+        </div>
+        <div id="webgpu-progress-wrap" class="webgpu-progress-wrap hidden">
+          <div class="webgpu-progress-header">
+            <span id="webgpu-progress-text" class="webgpu-progress-text">WebLLMエンジンを準備中...</span>
+            <span id="webgpu-progress-pct" class="webgpu-progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="webgpu-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode C Controls: Owner G4 (96GB) Colab Gradio Direct -->
+      <div id="controls-mode-c" class="mode-subbar hidden">
+        <button id="btn-g4-view-embed" class="chip-btn active" type="button">
+          1. フルスタジオ埋め込み
+        </button>
+        <button id="btn-g4-view-chat" class="chip-btn" type="button">
+          2. APIチャット連携
+        </button>
+        <button id="btn-g4-config-url" class="chip-btn cyan" type="button">
+          Colab URL設定
+        </button>
+        <a id="link-g4-external-top" class="chip-btn crimson hidden" href="#" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+          別タブでG4スタジオを直接開く
+        </a>
+        <div id="g4-api-endpoint-row" class="select-wrap hidden" style="flex-basis:100%;">
+          <select id="select-g4-endpoint" class="tactical-select" aria-label="Gradio APIエンドポイント">
+            <option value="auto">エンドポイント自動検出 (view_api)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Analysis & Persona Presets Strip -->
+    <div id="preset-strip-wrap" class="preset-strip-wrap" aria-label="解析・人格プリセット切替">
+      <div id="preset-scroll" class="preset-scroll" role="radiogroup">
+        <!-- Rendered dynamically from app.js -->
+      </div>
+      <button id="btn-edit-prompt" class="prompt-edit-trigger" type="button" title="システムプロンプトを確認・自由編集">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        PROMPT
+      </button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace-main">
+      <!-- Chat Viewport (Mode A, Mode B, Mode C API Chat) -->
+      <div id="chat-viewport" class="chat-viewport">
+        <div id="chat-container" class="chat-container">
+          <!-- Hero Welcome Banner & Messages Rendered Here -->
+        </div>
+      </div>
+
+      <!-- Mode C Sub-View 1: Full Studio Iframe Embed -->
+      <div id="g4-embed-view" class="g4-embed-view hidden">
+        <div class="g4-embed-toolbar">
+          <span id="g4-url-indicator" class="g4-url-indicator">Colab Gradio URL 未設定</span>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button id="btn-g4-reload-iframe" class="chip-btn" type="button">再読込</button>
+            <a id="link-g4-external-embed" class="chip-btn crimson" href="#" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+              別タブでG4スタジオを直接開く
+            </a>
+          </div>
+        </div>
+        <div id="g4-empty-state" class="g4-empty-state">
+          <h3>G4（96GB）Colab Gradio URL が未設定です</h3>
+          <p>オーナー自身の Google Colab で発行された <code>https://xxxx.gradio.live</code> URLを設定すると、ダークテーマ埋め込み（<code>?__theme=dark</code>）および APIチャット直結が有効になります。URLは端末内の <code>localStorage</code> にのみ保存されます。</p>
+          <button id="btn-g4-empty-open-settings" class="chip-btn cyan" type="button" style="height:38px; padding:0 16px;">
+            Colab Gradio URL を設定する
+          </button>
+        </div>
+        <iframe
+          id="g4-iframe"
+          class="g4-iframe hidden"
+          title="G4 Colab Gradio Studio"
+          allow="clipboard-read; clipboard-write; microphone; camera; fullscreen"
+          referrerpolicy="no-referrer"
+        ></iframe>
+      </div>
+    </main>
+
+    <!-- Bottom Fixed Multimodal Input Bar -->
+    <footer id="composer-dock" class="composer-dock">
+      <div class="composer-inner">
+        <div id="attachment-strip" class="attachment-strip hidden"></div>
+        <div class="composer-box">
+          <input id="input-file-image" type="file" accept="image/*" multiple class="hidden" />
+          <button id="btn-attach-image" class="attach-btn" type="button" aria-label="画像を添付" title="画像を添付（Base64マルチモーダル送信）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </button>
+          <textarea
+            id="composer-textarea"
+            class="composer-textarea"
+            rows="1"
+            placeholder="メッセージを入力（画像添付対応）..."
+            aria-label="チャット入力欄"
+          ></textarea>
+          <button id="btn-stop-stream" class="stop-btn hidden" type="button" aria-label="生成を停止">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            停止
+          </button>
+          <button id="btn-send-msg" class="send-btn" type="button" aria-label="送信">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            送信
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: Engine & Credentials Settings (localStorage ONLY)
+       ======================================================================== -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-modal-title" class="modal-title">
+          <span class="status-dot crimson"></span>
+          エンジン＆接続設定（端末内のみ保存）
+        </h2>
+        <button class="icon-btn" type="button" data-close-modal="settings-modal" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="inline-alert info">
+          <span>入力されたキーやURLは運営サーバーへ一切送信されず、このブラウザの <code>localStorage</code> にのみ保存されます。</span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-openrouter-key">
+            <span>モードA：OpenRouter APIキー（無料キー対応）</span>
+            <button id="btn-settings-to-guide" class="chip-btn cyan" type="button" style="height:26px; font-size:11px;">30秒取得ガイド</button>
+          </label>
+          <div class="input-row">
+            <input id="input-openrouter-key" class="tactical-input" type="password" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
+            <button id="btn-toggle-key-vis" class="chip-btn" type="button">表示</button>
+          </div>
+          <p class="field-hint">ブラウザから直接 <code>https://openrouter.ai/api/v1/chat/completions</code> へSSEストリーミング通信します。</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-colab-url">
+            <span>モードC：オーナー専用 Google Colab Gradio URL</span>
+          </label>
+          <input id="input-colab-url" class="tactical-input" type="url" placeholder="https://xxxx.gradio.live" autocomplete="off" spellcheck="false" />
+          <p class="field-hint">G4（96GB）等のColabノートブックで起動した <code>https://xxxx.gradio.live</code> URLを入力してください。ハードコードは一切ありません。</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-temperature">
+            <span>生成 Temperature（創造性・振れ幅）</span>
+            <span id="label-temperature-val" style="font-family:var(--font-mono); color:var(--cyan-400);">0.7</span>
+          </label>
+          <input id="input-temperature" type="range" min="0" max="1.5" step="0.1" value="0.7" style="accent-color:var(--crimson-500); width:100%;" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="chip-btn" type="button" data-close-modal="settings-modal">キャンセル</button>
+        <button id="btn-save-settings" class="send-btn" type="button">設定を端末に保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: 30-Second Free OpenRouter API Key Beginner Guide
+       ======================================================================== -->
+  <div id="guide-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guide-modal-title" class="modal-title">
+          <span class="status-dot"></span>
+          30秒で無料APIキーを取得する手順（カード不要）
+        </h2>
+        <button class="icon-btn" type="button" data-close-modal="guide-modal" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h4>OpenRouter の Keys ページを開く（クレカ登録不要）</h4>
+              <p><a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">https://openrouter.ai/keys</a> を開き、GoogleアカウントまたはGitHubアカウントで無料サインインします。支払いカードの登録は一切不要です。</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h4>「Create Key」をタップして無料キーを発行</h4>
+              <p>名前（例：<code>zero-studio</code>）を入力して作成します。Credit limit（上限）を <code>0</code> または空欄のままにすれば、完全無料で <code>:free</code> モデル群を使い放題です。</p>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h4>下の欄に貼り付けて保存（端末内のみに記録）</h4>
+              <p><code>sk-or-v1-</code> から始まる文字列をコピーし、そのまま下に貼り付けて保存すれば即座にチャット開始できます。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-guide-api-key">取得した OpenRouter APIキーを貼り付け</label>
+          <div class="input-row">
+            <input id="input-guide-api-key" class="tactical-input" type="password" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
+            <button id="btn-save-guide-key" class="send-btn" type="button">保存して開始</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" class="chip-btn cyan">OpenRouter Keys を別タブで開く ↗</a>
+        <button class="chip-btn" type="button" data-close-modal="guide-modal">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: Persona Preset & System Prompt Free Editor
+       ======================================================================== -->
+  <div id="prompt-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="prompt-modal-title" class="modal-title">
+          <span class="status-dot crimson"></span>
+          解析・人格プリセット ＆ システムプロンプト編集
+        </h2>
+        <button class="icon-btn" type="button" data-close-modal="prompt-modal" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label class="field-label" for="select-modal-preset">対象プリセット</label>
+          <select id="select-modal-preset" class="tactical-select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="textarea-system-prompt">
+            <span>システムプロンプト（自由編集・自動反映）</span>
+            <button id="btn-reset-preset-prompt" class="chip-btn" type="button" style="height:26px; font-size:11px;">初期値に戻す</button>
+          </label>
+          <textarea id="textarea-system-prompt" class="tactical-textarea" rows="7" placeholder="システムプロンプトを入力..."></textarea>
+          <p class="field-hint">編集内容は選択中のプリセットに紐づけて端末内の <code>localStorage</code> に保存され、全モードの推論時に自動反映されます。</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="chip-btn" type="button" data-close-modal="prompt-modal">キャンセル</button>
+        <button id="btn-save-prompt" class="send-btn" type="button">プロンプトを適用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: Zero-Log Audit Panel & 1-Tap Panic Wipe
+       ======================================================================== -->
+  <div id="audit-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="audit-modal-title" class="modal-title">
+          <span class="status-dot"></span>
+          ZERO-LOG 監査パネル ＆ 緊急全消去
+        </h2>
+        <button class="icon-btn" type="button" data-close-modal="audit-modal" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="audit-grid">
+          <div class="audit-metric">
+            <div class="audit-metric-label">端末内保存容量 (localStorage)</div>
+            <div id="audit-total-bytes" class="audit-metric-val">0.0 KB</div>
+          </div>
+          <div class="audit-metric">
+            <div class="audit-metric-label">運営サーバー / DB送信量</div>
+            <div class="audit-metric-val" style="color:var(--emerald-400);">0 B (ZERO)</div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>ブラウザ内ストレージ内訳</span>
+            <span id="audit-quota-pct" style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">0% / 5MB目安</span>
+          </div>
+          <div id="audit-storage-breakdown" class="domain-list"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">
+            <span>通信先ドメイン一覧（設計定義 ＆ 実測ネットワーク監査）</span>
+          </div>
+          <div id="audit-domain-list" class="domain-list"></div>
+          <p class="field-hint">Google Analytics 等のアクセス解析・広告トラッカー・運営バックエンド通信は一切存在しません。</p>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label">会話履歴バックアップ</div>
+          <button id="btn-export-json" class="chip-btn cyan" type="button" style="width:100%; height:38px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            全スレッド履歴を JSON ダウンロード（キー除外・安全出力）
+          </button>
+        </div>
+
+        <div class="panic-zone">
+          <div class="panic-zone-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            DANGER ZONE // PANIC WIPE
+          </div>
+          <p class="field-hint" style="color:#fecdd3;">ワンタップで <code>localStorage</code> 内の全会話履歴・OpenRouter APIキー・Colab URL・カスタム設定およびセッションキャッシュを即座に完全消去します。</p>
+          <button id="btn-panic-wipe" class="panic-wipe-btn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            緊急全消去（Panic Wipe）
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
